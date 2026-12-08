@@ -24,8 +24,19 @@ find_package(kuka_drivers_core REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(yaml-cpp REQUIRED)
-# Optional, in case we just want mock hardware from kuka_robot_descriptions + robot_manager from this package.
-find_package(kuka-external-control-sdk CONFIG)
+# kuka-external-control-sdk is needed for the hardware interfaces. Set the environment variable
+# KUKA_EXTERNAL_CONTROL_SDK=OFF to build without it: then only the robot manager nodes are built
+# (for mock hardware). The same variable is the condition of the dependency in package.xml.
+if("$ENV{KUKA_EXTERNAL_CONTROL_SDK}" STREQUAL "OFF")
+  set(KUKA_EXTERNAL_CONTROL_SDK_DEFAULT OFF)
+else()
+  set(KUKA_EXTERNAL_CONTROL_SDK_DEFAULT ON)
+endif()
+option(KUKA_EXTERNAL_CONTROL_SDK "Build the hardware interfaces with kuka-external-control-sdk"
+  ${KUKA_EXTERNAL_CONTROL_SDK_DEFAULT})
+if(KUKA_EXTERNAL_CONTROL_SDK)
+  find_package(kuka-external-control-sdk CONFIG REQUIRED)
+endif()
 
 include_directories(include)
 
@@ -46,7 +57,7 @@ add_executable(robot_manager_node_rsi_only src/robot_manager_node_rsi_only.cpp)
 target_link_libraries(robot_manager_node_rsi_only PRIVATE robot_manager_base)
 
 # Create the library
-if(kuka-external-control-sdk_FOUND)
+if(KUKA_EXTERNAL_CONTROL_SDK)
   add_library(
     ${PROJECT_NAME} SHARED
     src/hardware_interface_rsi_base.cpp
@@ -79,7 +90,7 @@ if(kuka-external-control-sdk_FOUND)
   )
 
 else()
-  message(WARNING "kuka-external-control-sdk not found. Hardware interfaces will not be built. Only robot_manager is available for mock hardware.")
+  message(STATUS "KUKA_EXTERNAL_CONTROL_SDK is OFF: hardware interfaces are not built, only the robot manager nodes.")
 endif()
 
 
@@ -91,7 +102,7 @@ install(
 if(BUILD_TESTING)
   find_package(launch_testing_ament_cmake REQUIRED)
   find_package(ament_cmake_gmock REQUIRED)
-  if(kuka-external-control-sdk_FOUND)
+  if(KUKA_EXTERNAL_CONTROL_SDK)
     add_launch_test(test/test_driver_startup_rsi_only.py)
     add_launch_test(test/test_driver_startup_eki_rsi.py)
     add_launch_test(test/test_driver_startup_mxa_rsi.py)
@@ -102,7 +113,7 @@ if(BUILD_TESTING)
     target_link_libraries(test_hardware_interface_exports ${PROJECT_NAME})
     ament_target_dependencies(test_hardware_interface_exports hardware_interface kuka_drivers_core)
   else()
-    message(WARNING "Skipping hardware driver tests because kuka-external-control-sdk was not found.")
+    message(STATUS "KUKA_EXTERNAL_CONTROL_SDK is OFF: hardware driver tests are skipped.")
   endif()
 
 endif()

@@ -12,10 +12,11 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <depend>kuka_driver_interfaces</depend>
   <depend>kuka_drivers_core</depend>
   <depend>hardware_interface</depend>
   <depend>pluginlib</depend>
-  <depend>kuka_external_control_sdk</depend>
+  <depend condition="$KUKA_EXTERNAL_CONTROL_SDK != OFF">kuka_external_control_sdk</depend>
   <depend>std_msgs</depend>
   <depend>controller_manager_msgs</depend>
 
